@@ -232,7 +232,7 @@ export function Inbox() {
 
   async function setResolved(ids: number[], resolved: boolean) {
     await Promise.all(ids.map((id) => api.post<Reply>(`/api/replies/${id}/resolve/`, { resolved })));
-    notifyRepliesChanged();
+    notifyRepliesChanged(resolved ? -ids.length : ids.length);
   }
 
   /**

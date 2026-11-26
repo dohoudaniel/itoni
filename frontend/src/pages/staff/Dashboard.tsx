@@ -144,7 +144,7 @@ export function Dashboard() {
 
   async function setResolved(reply: Reply, resolved: boolean) {
     await api.post<Reply>(`/api/replies/${reply.id}/resolve/`, { resolved });
-    notifyRepliesChanged();
+    notifyRepliesChanged(resolved ? -1 : 1);
   }
 
   /** Spinner on the row until the server confirms; then the row leaves with Undo in the toast. */

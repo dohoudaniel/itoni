@@ -31,14 +31,25 @@ const NAV: NavItem[] = [
   { to: "/usage", label: "Usage", short: "Usage", Icon: ChartColumn },
 ];
 
-/** Unresolved reply count for the nav badge: polled, and refreshed at once when a reply changes. */
+/**
+ * Unresolved reply count for the nav badge: polled, and changed at once when a reply changes.
+ * The event's delta applies immediately; the refetch it triggers then replaces it with the
+ * server's count (a slow API would otherwise leave a stale badge for a second or two).
+ */
 function useUnresolvedCount(): number {
   const { data, reload } = useApi<DashboardResponse>("/api/dashboard/", { pollMs: BADGE_POLL_MS });
+  const [delta, setDelta] = useState(0);
+  useEffect(() => setDelta(0), [data]);
   useEffect(() => {
-    window.addEventListener(REPLIES_CHANGED, reload);
-    return () => window.removeEventListener(REPLIES_CHANGED, reload);
+    const onChange = (e: Event) => {
+      const change = e instanceof CustomEvent && typeof e.detail === "number" ? e.detail : 0;
+      setDelta((d) => d + change);
+      reload();
+    };
+    window.addEventListener(REPLIES_CHANGED, onChange);
+    return () => window.removeEventListener(REPLIES_CHANGED, onChange);
   }, [reload]);
-  return data?.unresolved_replies ?? 0;
+  return Math.max(0, (data?.unresolved_replies ?? 0) + delta);
 }
 
 function Badge({ count, className = "" }: { count: number; className?: string }) {
