@@ -141,29 +141,32 @@ function HandoverSlip({ detail, onChange }: { detail: Detail; onChange: (d: Deta
           className="mx-auto aspect-square w-full max-w-64 rounded-2xl bg-white p-3"
         />
       )}
-      <div className="space-y-2">
-        <label htmlFor="patient-link" className="text-sm text-muted">
-          Patient link
-        </label>
-        <input
-          id="patient-link"
-          readOnly
-          value={detail.patient_url}
-          onFocus={(e) => e.currentTarget.select()}
-          className="block w-full truncate rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-ink"
-        />
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={copy} className={btnPrimary}>
-            <Copy aria-hidden className="size-4" />
-            Copy link
-          </button>
-          <a href={detail.patient_url} target="_blank" rel="noreferrer" className={btnSecondary}>
-            <ExternalLink aria-hidden className="size-4" />
-            Open
-          </a>
+      {/* A dead link is not handed out: no copy or open once it has expired or been revoked. */}
+      {!detail.is_expired && (
+        <div className="space-y-2">
+          <label htmlFor="patient-link" className="text-sm text-muted">
+            Patient link
+          </label>
+          <input
+            id="patient-link"
+            readOnly
+            value={detail.patient_url}
+            onFocus={(e) => e.currentTarget.select()}
+            className="block w-full truncate rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm text-ink"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={copy} className={btnPrimary}>
+              <Copy aria-hidden className="size-4" />
+              Copy link
+            </button>
+            <a href={detail.patient_url} target="_blank" rel="noreferrer" className={btnSecondary}>
+              <ExternalLink aria-hidden className="size-4" />
+              Open
+            </a>
+          </div>
         </div>
-      </div>
-      {isInsecureForPhones(detail.patient_url) && (
+      )}
+      {!detail.is_expired && isInsecureForPhones(detail.patient_url) && (
         <p className="flex gap-2 rounded-xl bg-saffron-soft p-3 text-sm text-ink">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           This link uses http, so phones will block voice replies. Set FRONTEND_BASE_URL to the https address.
