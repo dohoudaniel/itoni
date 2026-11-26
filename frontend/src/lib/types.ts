@@ -194,7 +194,10 @@ export interface TranslationListResponse {
 export interface UsageKind {
   kind: string;
   label: string;
+  /** Requests sent to NKENNEAi, including failed or refused ones. */
   live: number;
+  /** Live requests NKENNEAi answered successfully: the calls that used tokens. */
+  live_ok: number;
   cached: number;
   mocked: number;
   errors: number;
@@ -206,5 +209,5 @@ export interface UsageKind {
 
 export interface UsageSummary {
   by_kind: UsageKind[];
-  totals: { live: number; cached: number; mocked: number; errors: number };
+  totals: { live: number; live_ok: number; cached: number; mocked: number; errors: number };
 }

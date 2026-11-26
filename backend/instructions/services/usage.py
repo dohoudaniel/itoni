@@ -18,12 +18,17 @@ CSV_COLUMNS = ["created_at", "kind", "language", "cached", "mocked", "status_cod
 
 
 def summary() -> dict:
-    """Per kind: live calls, cache hits, mocked calls, errors, average live latency. One query."""
+    """Per kind: live calls, cache hits, mocked calls, errors, average live latency. One query.
+
+    live counts every request sent to NKENNEAi, including ones that failed or were refused.
+    live_ok is the subset NKENNEAi answered successfully: those are the calls that used tokens.
+    """
     rows = (
         ApiCallLog.objects.values("kind")
         # n_* names: an annotation called "cached" would shadow the field inside later filters.
         .annotate(
             n_live=Count("id", filter=LIVE),
+            n_live_ok=Count("id", filter=LIVE & ~ERROR),
             n_cached=Count("id", filter=Q(cached=True)),
             n_mocked=Count("id", filter=Q(mocked=True)),
             n_errors=Count("id", filter=ERROR),
@@ -40,6 +45,7 @@ def summary() -> dict:
             "kind": r["kind"],
             "label": ApiCallLog.Kind(r["kind"]).label if r["kind"] in ApiCallLog.Kind.values else r["kind"],
             "live": r["n_live"],
+            "live_ok": r["n_live_ok"],
             "cached": r["n_cached"],
             "mocked": r["n_mocked"],
             "errors": r["n_errors"],
@@ -49,7 +55,7 @@ def summary() -> dict:
             "live_chars": r["live_chars"] or 0,
             "live_bytes": r["live_bytes"] or 0,
         })
-    totals = {key: sum(k[key] for k in by_kind) for key in ("live", "cached", "mocked", "errors")}
+    totals = {key: sum(k[key] for k in by_kind) for key in ("live", "live_ok", "cached", "mocked", "errors")}
     return {"by_kind": by_kind, "totals": totals}
 
 

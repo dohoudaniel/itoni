@@ -140,7 +140,14 @@ class UsageTests(StaffTestCase):
         self.assertEqual(tr["live_chars"], 100)
         self.assertEqual(kinds["st"]["errors"], 1)
         self.assertEqual(kinds["tts"]["mocked"], 1)
-        self.assertEqual(body["totals"], {"live": 3, "cached": 2, "mocked": 1, "errors": 1})
+        self.assertEqual(body["totals"], {"live": 3, "live_ok": 2, "cached": 2, "mocked": 1, "errors": 1})
+
+    def test_failed_live_calls_are_not_counted_as_successful(self):
+        """A request NKENNEAi refused (402 here, or a connection error) was sent but used no tokens."""
+        ApiCallLog.objects.create(kind="tts", language=SW, status_code=402, latency_ms=80, error="Insufficient tokens")
+        ApiCallLog.objects.create(kind="tts", language=SW, latency_ms=5, error="ConnectionError: refused")
+        tts = {k["kind"]: k for k in self.client.get("/api/usage/").json()["by_kind"]}["tts"]
+        self.assertEqual((tts["live"], tts["live_ok"], tts["errors"]), (2, 0, 2))
 
     def test_csv_export_rows_and_formula_guard(self):
         resp = self.client.get("/api/usage.csv")

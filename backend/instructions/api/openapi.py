@@ -230,7 +230,8 @@ SCHEMAS = {
                     "properties": {
                         "kind": {"enum": ["translate", "tts", "st", "stt", "voices"]},
                         "label": STRING,
-                        "live": {"type": "integer", "description": "Calls that reached NKENNEAi and used tokens."},
+                        "live": {"type": "integer", "description": "Requests sent to NKENNEAi, including failed or refused ones."},
+                        "live_ok": {"type": "integer", "description": "Live requests NKENNEAi answered successfully: the calls that used tokens."},
                         "cached": {"type": "integer", "description": "Answered from the cache: no API call."},
                         "mocked": {"type": "integer"},
                         "errors": {"type": "integer"},
@@ -241,7 +242,7 @@ SCHEMAS = {
                     },
                 },
             },
-            "totals": {"type": "object", "properties": {k: {"type": "integer"} for k in ("live", "cached", "mocked", "errors")}},
+            "totals": {"type": "object", "properties": {k: {"type": "integer"} for k in ("live", "live_ok", "cached", "mocked", "errors")}},
         },
     },
 }

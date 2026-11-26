@@ -132,9 +132,15 @@ export function Usage() {
 
           <section aria-label="Totals" className="grid items-stretch gap-6 border-y border-line py-6 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-0 lg:divide-x lg:divide-line">
             <div className="lg:pr-8">
-              <p className="text-sm text-muted">Live API calls</p>
-              <p className="font-display text-6xl leading-none font-semibold text-primary">{number.format(totals.live)}</p>
-              <p className="mt-2 text-sm text-muted">Requests that reached NKENNEAi and used tokens</p>
+              <p className="text-sm text-muted">Successful live calls</p>
+              <p className="font-display text-6xl leading-none font-semibold text-primary">{number.format(totals.live_ok)}</p>
+              <p className="mt-2 text-sm text-muted">Answered by NKENNEAi: the calls that used tokens</p>
+              {totals.live > totals.live_ok && (
+                <p className="mt-1 text-sm text-muted">
+                  Plus {number.format(totals.live - totals.live_ok)} live{" "}
+                  {totals.live - totals.live_ok === 1 ? "request" : "requests"} that failed or were refused
+                </p>
+              )}
             </div>
             <dl className="grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x lg:pl-4 [&>div:nth-child(n+3)]:border-t [&>div:nth-child(n+3)]:border-line sm:[&>div:nth-child(n+3)]:border-t-0">
               <Stat label="Cache hits" value={number.format(totals.cached)} note="No API call made" />
