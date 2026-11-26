@@ -186,7 +186,26 @@ function Form({ data }: { data: TemplatesResponse }) {
     confirmLabel: "Leave",
   });
 
+  /**
+   * An error stays only until the field it belongs to is edited. When the last one goes, the
+   * "fix the highlighted fields" banner goes too. Errors without fields (502) stay until resubmit.
+   */
+  function clearFields(match: (field: string) => boolean) {
+    const keys = Object.keys(fields);
+    if (!keys.some(match)) return;
+    const next: Fields = {};
+    for (const k of keys) {
+      const errs = fields[k];
+      if (errs && !match(k)) next[k] = errs;
+    }
+    setFields(next);
+    if (Object.keys(next).length === 0) setError(null);
+  }
+
   function toggle(key: string) {
+    const removing = selectedKeys.has(key);
+    const hasDate = data.templates.find((t) => t.key === key)?.placeholders.includes(DATE_PLACEHOLDER) ?? false;
+    clearFields((f) => f === "items" || (removing && (f.startsWith(`items.${key}.`) || (hasDate && f === "follow_up_date"))));
     setSelectedKeys((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -252,7 +271,10 @@ function Form({ data }: { data: TemplatesResponse }) {
               autoComplete="off"
               placeholder="Mama A."
               value={patientLabel}
-              onChange={(e) => setPatientLabel(e.target.value)}
+              onChange={(e) => {
+                setPatientLabel(e.target.value);
+                clearFields((f) => f === "patient_label");
+              }}
               aria-invalid={Boolean(fields.patient_label)}
               aria-describedby={fields.patient_label ? "patient_label-hint patient_label-error" : "patient_label-hint"}
             />
@@ -310,7 +332,10 @@ function Form({ data }: { data: TemplatesResponse }) {
                                   rule={rule}
                                   value={followUpDate}
                                   errors={fields.follow_up_date}
-                                  onChange={setFollowUpDate}
+                                  onChange={(v) => {
+                                    setFollowUpDate(v);
+                                    clearFields((f) => f === "follow_up_date" || f.endsWith(`.${DATE_PLACEHOLDER}`));
+                                  }}
                                 />
                               );
                             }
@@ -321,7 +346,11 @@ function Form({ data }: { data: TemplatesResponse }) {
                                 rule={rule}
                                 value={values[p] ?? ""}
                                 errors={fields[`items.${t.key}.${p}`]}
-                                onChange={(v) => setValues((prev) => ({ ...prev, [p]: v }))}
+                                onChange={(v) => {
+                                  setValues((prev) => ({ ...prev, [p]: v }));
+                                  // Values are shared by placeholder, so the same field may carry errors under several templates.
+                                  clearFields((f) => f.startsWith("items.") && f.endsWith(`.${p}`));
+                                }}
                               />
                             );
                           })}
