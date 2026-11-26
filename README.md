@@ -139,7 +139,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     B[Browser<br/>staff and patients] --> V[Vercel<br/>React app]
-    V -- "/api, /admin, /static" --> R[Render<br/>Django API]
+    V -- "/api" --> R[Render<br/>Django API]
     R --> DB[(Supabase PostgreSQL<br/>translations, audio,<br/>call log)]
     R -- "cache miss only" --> N[NKENNEAi<br/>4 APIs]
 ```
@@ -223,7 +223,7 @@ Open http://localhost:5173 and log in as `nurse` / `itoni-demo-123` (local only)
 
 Monorepo. Backend: Django 5.2 JSON API (no DRF), PostgreSQL on Supabase (SQLite locally), `imageio-ffmpeg` (bundled ffmpeg), `qrcode`, `requests`, WhiteNoise, gunicorn. Frontend: React 18, TypeScript, Vite, Tailwind CSS v4, React Router, `lucide-react`, Fraunces and Instrument Sans (Fontsource), browser MediaRecorder. API docs page: Scalar, loaded from a pinned CDN version with an integrity hash.
 
-Hosting: frontend on Vercel, API and database on Render. Vercel proxies `/api`, `/admin` and `/static` to Render, so the app stays same-origin and session cookies work on iPhone Safari. A scheduled GitHub Action keeps the free Render instance awake.
+Hosting: frontend on Vercel, API on Render, database on Supabase. Vercel proxies `/api` to Render (Django admin is off in production), so the app stays same-origin and session cookies work on iPhone Safari. A scheduled GitHub Action keeps the free Render instance awake.
 
 No datasets. No pre-existing code from other projects. Landing page photo by [Speak Media Uganda](https://www.pexels.com/photo/nurse-caring-for-child-in-hospital-setting-34185202/) on Pexels (Pexels License); all illustrations and the kanga pattern are original.
 

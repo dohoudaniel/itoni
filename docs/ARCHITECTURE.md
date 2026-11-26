@@ -8,7 +8,7 @@ How Ìtọ́ni is built and why. The README covers the problem and the users; [S
                   DEVELOPMENT                                 PRODUCTION
  Browser -> Vite dev server :5173                  Browser -> Vercel (itoni.vercel.app)
             | serves the React app                            | serves the built React app
-            | forwards /api /admin /static --+                | forwards /api /admin /static
+            | forwards /api /admin /static --+                | forwards /api (no admin)
             v                                v                v
                  Django: localhost:8000 locally, itoni.onrender.com in production
                  +-------------------------------------------------+
@@ -131,6 +131,7 @@ Mocked calls are logged with `mocked=True`. The API reports `mock_mode` (in `/ap
 - **gunicorn `--timeout 120`** matches Vercel's 120 s proxy limit; `NKENNE_TIMEOUT_AUDIO=35` keeps three attempts under it.
 - **Audio in the database**, because Render's disk does not survive a deploy.
 - **One origin through Vercel rewrites.** Django trusts the Vercel origin for CSRF (`CSRF_TRUSTED_ORIGINS`) and builds patient links from `FRONTEND_BASE_URL`. API responses default to `Cache-Control: private, no-store`, so Vercel never caches sessions or patient data.
+- **No admin in production.** Django admin is not routed unless `DJANGO_ADMIN_PATH` is set (development defaults to `admin/`), and Vercel forwards only `/api`, so `/admin` does not exist on the live site. When needed, admin is switched on at an unguessable path on the Render host and switched off again.
 - **Health check before host checks.** Render's checker calls `/healthz` over plain HTTP with an internal Host header, so a first-in-chain middleware answers it directly.
 - **Sleeping free tier.** A GitHub Action pings `/healthz` every 10 minutes, and the frontend retries its first request for up to two minutes while the server wakes.
 - **Data copied, not re-bought.** Production's translations, audio and call log were copied from the laptop with `dumpdata` and `loaddata` instead of calling NKENNEAi again.

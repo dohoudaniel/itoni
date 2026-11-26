@@ -97,12 +97,12 @@ FRONTEND_BASE_URL=https://<your-tunnel-host>
 
 ## 7. Deploy (Vercel frontend, Render backend, Supabase database)
 
-The browser only ever talks to the Vercel domain. Vercel serves the React app and forwards `/api`, `/admin` and `/static` to Django on Render, so the app stays on one origin: the session cookie is first-party (iPhone Safari blocks third-party cookies) and no CORS is needed. Django stores everything (translations, audio, replies, the call log) in Supabase Postgres.
+The browser only ever talks to the Vercel domain. Vercel serves the React app and forwards `/api` to Django on Render, so the app stays on one origin: the session cookie is first-party (iPhone Safari blocks third-party cookies) and no CORS is needed. Django stores everything (translations, audio, replies, the call log) in Supabase Postgres.
 
 ```
 Browser -> https://<app>.vercel.app
              |- /, /login, /p/<token>, /assets ...   -> React app (Vercel)
-             '- /api/*, /admin, /static/*            -> https://<service>.onrender.com -> Supabase Postgres
+             '- /api/*                               -> https://<service>.onrender.com -> Supabase Postgres
 ```
 
 Supabase replaced Render Postgres, whose free databases are deleted 30 days after creation (plus a 14-day grace period).
@@ -170,4 +170,4 @@ Supabase pauses free projects after about a week without database activity, and 
 | Render deploy stuck, health check 400 | Old code before the health-check fix | Deploy the latest commit |
 | Tokens draining while developing | Mock mode off | Set `NKENNE_MOCK=true`; check the Usage screen |
 
-Every NKENNEAi call, with its status, latency and a safe error summary, is listed in Django admin under **Api call logs**: the first place to look for any API problem.
+Every NKENNEAi call, with its status, latency and a safe error summary, is listed in Django admin under **Api call logs**: the first place to look for any API problem. Locally that is http://localhost:5173/admin/. In production admin is off (there is no `/admin`); use the Usage screen and its CSV, or set `DJANGO_ADMIN_PATH` on Render to an unguessable path, open it on the Render host, and unset it afterwards.
