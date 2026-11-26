@@ -42,6 +42,10 @@ class DocsAccessTests(TestCase):
         self.assertIn("hideTestRequestButton: true", html)
         self.assertIn('integrity="sha384-', html)
         self.assertIn("@scalar/api-reference@1.73.1", html)
+        # The 4 MB bundle must not leave a blank page: a status shows until it loads or fails.
+        self.assertIn('role="status"', html)
+        self.assertIn("<script defer src=", html)
+        self.assertIn("/api/openapi.json</a>", html.replace("&lt;/a&gt;", "</a>"))
 
     @itoni(API_DOCS_PUBLIC=True)
     def test_public_spec(self):

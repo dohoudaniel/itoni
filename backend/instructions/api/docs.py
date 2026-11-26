@@ -22,15 +22,23 @@ PAGE = f"""<!doctype html>
   <title>Ìtọ́ni API</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
-    body {{ margin: 0; }}
+    body {{ margin: 0; background: #f5f6fb; color: #1b1f3b; font: 15px/1.5 system-ui, sans-serif; }}
+    @media (prefers-color-scheme: dark) {{ body {{ background: #17181c; color: #e7e8ee; }} }}
+    .loading {{ display: grid; place-items: center; min-height: 100vh; padding: 16px; text-align: center; }}
+    .loading a {{ color: inherit; }}
     .light-mode, .dark-mode {{ --scalar-color-accent: #2b3a9f; }}
     .dark-mode {{ --scalar-color-accent: #a5b0ff; }}
   </style>
 </head>
 <body>
-  <div id="app"></div>
-  <script src="{SCALAR_URL}" integrity="{SCALAR_SRI}" crossorigin="anonymous"></script>
+  <!-- Scalar's bundle is about 4 MB: say something while it downloads instead of a blank page. -->
+  <div id="app"><p class="loading" id="docs-status" role="status">Loading the API reference&hellip;</p></div>
+  <script defer src="{SCALAR_URL}" integrity="{SCALAR_SRI}" crossorigin="anonymous"
+    onerror="document.getElementById('docs-status').innerHTML='The API reference could not load. The raw spec is at &lt;a href=&quot;/api/openapi.json&quot;&gt;/api/openapi.json&lt;/a&gt;.'"></script>
   <script>
+    // Deferred scripts run before DOMContentLoaded, so Scalar exists here (unless it failed to load).
+    document.addEventListener("DOMContentLoaded", () => {{
+    if (!window.Scalar) return;
     // Read-only: no "send request" button, so nobody can spend NKENNEAi tokens from the docs.
     Scalar.createApiReference("#app", {{
       url: "/api/openapi.json",
@@ -42,6 +50,7 @@ PAGE = f"""<!doctype html>
       showDeveloperTools: "never",
       withDefaultFonts: true,
       metaData: {{ title: "Ìtọ́ni API" }},
+    }});
     }});
   </script>
 </body>
