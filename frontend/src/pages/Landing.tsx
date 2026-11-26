@@ -39,9 +39,18 @@ const SAFETY: { Icon: typeof Binary; title: string; body: ReactNode }[] = [
 ];
 
 const APIS: { Icon: typeof Languages; name: string; role: string }[] = [
-  { Icon: Languages, name: "Text-to-Text", role: "Translates each instruction template into Swahili once, then serves it from cache." },
+  {
+    Icon: Languages,
+    name: "Text-to-Text",
+    role: "Translates each instruction template into Swahili once, then serves it from cache. It also turns a patient's transcribed question into English for staff.",
+  },
   { Icon: AudioLines, name: "Text-to-Speech", role: "Voices each unique Swahili sentence once; the audio is cached by its content." },
-  { Icon: Ear, name: "Speech Translation", role: "Turns a patient's Swahili voice note into English text in a single call." },
+  { Icon: Mic, name: "Speech-to-Text", role: "Writes down a patient's Swahili voice note, ready for Text-to-Text to put into English." },
+  {
+    Icon: Ear,
+    name: "Speech Translation",
+    role: "Integrated as an optional route. It returns translated speech rather than text, so replies use Speech-to-Text by default.",
+  },
 ];
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
@@ -58,15 +67,18 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   );
 }
 
-/** The public sample patient, if seed_demo has published one (404 means none, so no button). */
-function useDemoPath(): string | null {
-  const [path, setPath] = useState<string | null>(null);
+/**
+ * The public sample patient, if seed_demo has published one.
+ * undefined while asking (a cold server can take seconds), null when there is none (404 or error).
+ */
+function useDemoPath(): string | null | undefined {
+  const [path, setPath] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let cancelled = false;
     api
       .get<{ patient_path: string }>("/api/demo/")
       .then((r) => !cancelled && setPath(r.patient_path))
-      .catch(() => undefined);
+      .catch(() => !cancelled && setPath(null));
     return () => {
       cancelled = true;
     };
@@ -127,7 +139,13 @@ export function Landing() {
                 <Link to="/login" viewTransition className={`${btnPrimary} min-h-12 px-6 text-base`}>
                   Staff login
                 </Link>
-                {demoPath ? (
+                {demoPath === undefined ? (
+                  // Holds the space while asking, so the button does not swap labels once the server answers.
+                  <span aria-hidden className={`${btnSecondary} invisible min-h-12 px-6 text-base`}>
+                    <Smartphone className="size-4" />
+                    See a patient's screen
+                  </span>
+                ) : demoPath ? (
                   // Opens the public sample patient: what a patient sees after scanning the QR code.
                   <a href={demoPath} target="_blank" rel="noreferrer" className={`${btnSecondary} min-h-12 px-6 text-base`}>
                     <Smartphone aria-hidden className="size-4" />
@@ -139,7 +157,11 @@ export function Landing() {
                   </a>
                 )}
               </div>
-              {demoPath && <p className="mt-3 text-sm text-muted">A sample patient, no login needed.</p>}
+              {demoPath !== null && (
+                <p className={`mt-3 text-sm text-muted ${demoPath ? "" : "invisible"}`} aria-hidden={!demoPath}>
+                  A sample patient, no login needed.
+                </p>
+              )}
             </div>
             <HeroStage />
           </div>
@@ -196,8 +218,8 @@ export function Landing() {
                 Built with NKENNEAi
               </h2>
               <p className="mt-4 max-w-md leading-relaxed text-white/80">
-                Three NKENNEAi APIs carry the whole loop. Every call is logged, and content already processed is served
-                from the cache, so a sentence is never paid for twice.
+                Four NKENNEAi APIs are integrated, and three carry the everyday loop. Every call is logged, and content
+                already processed is served from the cache, so a sentence is never paid for twice.
               </p>
             </div>
             <ol className="divide-y divide-white/15 border-y border-white/15">
