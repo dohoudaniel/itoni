@@ -2,11 +2,16 @@
 # Ping /healthz every 10 minutes so judges and patients never land on a sleeping server.
 # /healthz answers before the database and the host check, so a ping costs almost nothing
 # and never touches NKENNEAi.
-name: Keep Render awake
+#
+# Supabase pauses free projects after about a week without database activity, and /healthz
+# never reaches the database. Once a day, also fetch /api/demo/, a public endpoint that reads
+# one row. It never touches NKENNEAi either.
+name: Keep Render and Supabase awake
 
 on:
   schedule:
     - cron: "*/10 * * * *"
+    - cron: "7 6 * * *"
   workflow_dispatch: {}
 
 permissions: {}
@@ -21,3 +26,14 @@ jobs:
           curl --fail --silent --show-error --max-time 90 \
             --retry 3 --retry-delay 10 --retry-all-errors \
             https://itoni.onrender.com/healthz
+
+      - name: Touch the database (daily)
+        if: github.event.schedule == '7 6 * * *' || github.event_name == 'workflow_dispatch'
+        # 404 means no live demo patient; the query still ran, so the database counts as active.
+        run: |
+          status=$(curl --silent --show-error --max-time 90 \
+            --retry 3 --retry-delay 10 --retry-all-errors \
+            --output /dev/null --write-out '%{http_code}' \
+            https://itoni.onrender.com/api/demo/)
+          echo "GET /api/demo/ -> $status"
+          case "$status" in 200|404) ;; *) exit 1 ;; esac
