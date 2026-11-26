@@ -102,7 +102,21 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-LOGIN_URL = "/admin/login/"  # admin only; the API returns 401 JSON instead of redirecting
+
+
+def admin_path(raw: str | None, debug: bool) -> str:
+    """URL prefix for Django admin, without slashes; "" means admin is not routed at all.
+
+    Development defaults to admin/. Production defaults to off, so /admin does not exist there;
+    set DJANGO_ADMIN_PATH to an unguessable value to reach it on the Render host when needed.
+    """
+    value = ("admin" if debug else "") if raw is None else raw
+    return value.strip().strip("/")
+
+
+ADMIN_PATH = admin_path(os.environ.get("DJANGO_ADMIN_PATH"), DEBUG)
+# Only admin redirects to a login page; the API returns 401 JSON instead.
+LOGIN_URL = f"/{ADMIN_PATH}/login/" if ADMIN_PATH else "/login"
 # /api/ CSRF failures return JSON so the SPA can show them; other paths keep Django's page.
 CSRF_FAILURE_VIEW = "instructions.api.http.csrf_failure"
 

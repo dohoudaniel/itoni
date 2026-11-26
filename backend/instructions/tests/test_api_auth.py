@@ -3,7 +3,14 @@ import json
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 
+from config.urls import build_urlpatterns
 from instructions.tests.test_services import nkenne_settings
+
+
+class AdminOn:
+    """Admin routed at /admin/ whatever DJANGO_DEBUG says, so the test does not depend on .env."""
+
+    urlpatterns = build_urlpatterns("admin")
 
 
 def post_json(client, url, data):
@@ -89,6 +96,7 @@ class AuthApiTests(TestCase):
                            HTTP_X_CSRFTOKEN=token)
         self.assertEqual(resp.status_code, 200)
 
+    @override_settings(ROOT_URLCONF=AdminOn)
     def test_csrf_failure_outside_api_keeps_html(self):
         resp = Client(enforce_csrf_checks=True).post("/admin/login/", {"username": "x", "password": "y"})
         self.assertEqual(resp.status_code, 403)
