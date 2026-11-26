@@ -95,35 +95,54 @@ FRONTEND_BASE_URL=https://<your-tunnel-host>
 
 `FRONTEND_BASE_URL` makes QR codes point at the tunnel. Open the tunnel URL on the phone.
 
-## 7. Deploy (Vercel frontend, Render backend)
+## 7. Deploy (Vercel frontend, Render backend, Supabase database)
 
-The browser only ever talks to the Vercel domain. Vercel serves the React app and forwards `/api`, `/admin` and `/static` to Django on Render, so the app stays on one origin: the session cookie is first-party (iPhone Safari blocks third-party cookies) and no CORS is needed.
+The browser only ever talks to the Vercel domain. Vercel serves the React app and forwards `/api`, `/admin` and `/static` to Django on Render, so the app stays on one origin: the session cookie is first-party (iPhone Safari blocks third-party cookies) and no CORS is needed. Django stores everything (translations, audio, replies, the call log) in Supabase Postgres.
 
 ```
 Browser -> https://<app>.vercel.app
              |- /, /login, /p/<token>, /assets ...   -> React app (Vercel)
-             '- /api/*, /admin, /static/*            -> https://<service>.onrender.com
+             '- /api/*, /admin, /static/*            -> https://<service>.onrender.com -> Supabase Postgres
 ```
 
-### Render: database and API
+Supabase replaced Render Postgres, whose free databases are deleted 30 days after creation (plus a 14-day grace period).
 
-1. **New, PostgreSQL** (free). Keep its Internal and External URLs.
-2. **New, Web Service** from the repo, **same region** as the database:
+### Supabase: database
+
+1. **New project** in the region closest to the Render service (for example Frankfurt, `eu-central-1`). Save the database password.
+2. **Connect** → copy the **Session pooler** URI (`postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`) and add `?sslmode=require`. URL-encode special characters in the password.
+   - Not the direct connection (`db.<ref>.supabase.co`): it is IPv6 only, and Render cannot reach IPv6.
+   - Not the Transaction pooler (port 6543): the usage CSV export streams with a server-side cursor, which transaction mode does not support.
+3. **Turn off the Data API** (Project Settings → Data API), or remove `public` from its exposed schemas. Otherwise Supabase serves Django's tables over REST to anyone holding the project's public anon key.
+4. After the first `migrate` (step 4 below), enable row level security on every table in the SQL editor. With no policies, the REST API can read nothing; Django connects as the table owner and is not affected. Run it again after any migration that adds a table.
+   ```sql
+   DO $$ DECLARE t record; BEGIN
+     FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename);
+     END LOOP;
+   END $$;
+   ```
+
+### Render: API
+
+1. **New, Web Service** from the repo:
    - Root directory `backend`, runtime Python
    - Build command `./build.sh` (installs, collects static files, migrates, loads templates; never calls NKENNEAi)
    - Start command `gunicorn config.wsgi:application --timeout 120 --workers 2`
    - Health check path `/healthz`
-3. **Environment:** copy every variable from [backend/.env.production.example](../backend/.env.production.example) and fill in the real values. The important ones: `DJANGO_DEBUG=false`, `DATABASE_URL` (Internal URL), `NKENNE_API_KEY`, `NKENNE_MOCK=false`, `CSRF_TRUSTED_ORIGINS` and `FRONTEND_BASE_URL` (both the Vercel URL), `ITONI_API_DOCS_PUBLIC=true` to publish `/api/docs`.
-4. **Data, without paying twice:** translate and seed on your laptop (section 5), then copy the rows to Render. The free plan has no shell, so run this from `backend/` on your laptop:
+2. **Environment:** copy every variable from [backend/.env.production.example](../backend/.env.production.example) and fill in the real values. The important ones: `DJANGO_DEBUG=false`, `DATABASE_URL` (Supabase Session pooler URI with `?sslmode=require`), `NKENNE_API_KEY`, `NKENNE_MOCK=false`, `CSRF_TRUSTED_ORIGINS` and `FRONTEND_BASE_URL` (both the Vercel URL), `ITONI_API_DOCS_PUBLIC=true` to publish `/api/docs`.
+3. **Data, without paying twice:** translate and seed on your laptop (section 5), then copy the rows to Supabase. Run this from `backend/` on your laptop:
    ```bash
-   python manage.py dumpdata instructions.template instructions.templatetranslation \
+   NKENNE_MOCK=true python manage.py dumpdata instructions.template instructions.templatetranslation \
      instructions.audioclip instructions.apicalllog --natural-foreign -o scripts/out/itoni_live.json
-   export DATABASE_URL='<External Database URL>?sslmode=require'
-   python manage.py shell -c "from django.db import connection; print(connection.settings_dict['HOST'])"  # must end in render.com
+   export DATABASE_URL='<Supabase Session pooler URI>?sslmode=require' NKENNE_MOCK=true
+   python manage.py shell -c "from django.db import connection; print(connection.settings_dict['HOST'])"  # must end in pooler.supabase.com
+   python manage.py migrate
    python manage.py loaddata scripts/out/itoni_live.json
-   NKENNE_MOCK=false python manage.py seed_demo --password '<strong password>'   # same day: audio comes from the cache
-   unset DATABASE_URL
+   NKENNE_MOCK=false NKENNE_API_KEY= python manage.py seed_demo --password '<strong password>'
+   unset DATABASE_URL NKENNE_MOCK
    ```
+   The empty `NKENNE_API_KEY` makes `seed_demo` take every sentence from the cache and never call NKENNEAi. A sentence that is not cached is saved as text only (no play button). The follow-up sentence contains a date (today plus 7 days), so it only has cached audio when `seed_demo` runs on the same day the audio was generated. `seed_demo` deletes and recreates the two demo patients, with their replies. It creates the `Nurse` user only if missing; to change an existing password, run `python manage.py changepassword Nurse` with the same `DATABASE_URL`.
 
 ### Vercel: frontend
 
@@ -133,6 +152,8 @@ Browser -> https://<app>.vercel.app
 ### Keeping it awake
 
 Render's free plan sleeps after about 15 idle minutes and takes 30 to 60 s to wake. [.github/workflows/keep-warm.yml](../.github/workflows/keep-warm.yml) pings `/healthz` every 10 minutes (edit the URL for your service), and the frontend retries its first request for up to two minutes while the server wakes.
+
+Supabase pauses free projects after about a week without database activity, and `/healthz` never reaches the database. The same workflow therefore fetches `/api/demo/` once a day, which reads one row. GitHub turns off scheduled workflows in a repository with no activity for 60 days; re-enable it from the Actions tab if that happens.
 
 ## 8. Troubleshooting
 

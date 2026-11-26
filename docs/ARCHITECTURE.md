@@ -20,7 +20,7 @@ How Ìtọ́ni is built and why. The README covers the problem and the users; [S
                  |     replies.py  values.py  review.py  usage.py  |      Text-to-Speech
                  +-------------------------+-----------------------+      Speech Translation
                                            |                              Speech-to-Text
-                             PostgreSQL (SQLite locally)
+                  PostgreSQL: Supabase in production, SQLite locally
                templates, translations, audio clips, instructions,
                          replies, the API call log
 ```
@@ -38,11 +38,11 @@ Three rules hold everything together:
 | Backend | Python 3.12, Django 5.2, plain `JsonResponse` views, session auth | Owns all business logic and every API call; no DRF needed for 22 endpoints |
 | Frontend | React 18, TypeScript (strict), Vite, React Router, Tailwind CSS v4, `lucide-react` | A polished staff app and a light, fast patient screen |
 | Data fetching | Native `fetch` through one wrapper (`src/lib/api.ts`) | Cookie and CSRF header in one place |
-| Database | PostgreSQL in production, SQLite locally (`dj-database-url`) | One setting switches them |
+| Database | PostgreSQL in production (Supabase, through its Session pooler), SQLite locally (`dj-database-url`) | One setting switches them. Supabase's free database does not expire; Render's is deleted after 30 days |
 | Audio storage | Database `BinaryField` | Render's disk is wiped on every deploy; clips are tens of KB |
 | Audio conversion | `imageio-ffmpeg` (bundled binary) | Works on Render without system packages |
 | QR codes | `qrcode`, rendered to SVG by the API | No external service |
-| Hosting | Vercel (React app) and Render (Django, PostgreSQL) | Free tiers; Vercel's rewrites keep one origin |
+| Hosting | Vercel (React app), Render (Django), Supabase (PostgreSQL) | Free tiers; Vercel's rewrites keep one origin |
 | Background jobs | None | Free hosting has no worker; with caching, synchronous calls are fast enough (see section 8) |
 
 ## 3. Main flows

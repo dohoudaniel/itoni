@@ -95,7 +95,7 @@ Example: a new instruction "Store this medicine in a cool, dry place."
 4. **Review it** in the Translations screen (Part 1).
 5. **Document it:** add a row to [TEMPLATES.md](TEMPLATES.md).
 
-**On production,** run steps 2 and 3 against the production database from your laptop, the same way as the data copy in [SETUP.md](SETUP.md) (`export DATABASE_URL='<External Database URL>?sslmode=require'`, check the host, run the commands, `unset DATABASE_URL`). Calls from a laptop are not blocked by NKENNEAi's Cloudflare rule; calls from the server are. Redeploying also runs `seed_templates`, so step 2 happens automatically once the code is pushed.
+**On production,** run steps 2 and 3 against the production database from your laptop, the same way as the data copy in [SETUP.md](SETUP.md) (`export DATABASE_URL='<Supabase Session pooler URI>?sslmode=require'`, check the host, run the commands, `unset DATABASE_URL`). Calls from a laptop are not blocked by NKENNEAi's Cloudflare rule; calls from the server are. Redeploying also runs `seed_templates`, so step 2 happens automatically once the code is pushed.
 
 **Changing existing English** works the same way: edit `seed_data.py`, run `seed_templates` and `translate_templates --live`. Because the English changed, that sentence is translated again and **replaces the reviewed Swahili**, back to **Needs review**. Unchanged sentences, and every edit a reviewer made to them, are kept.
 

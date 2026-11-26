@@ -140,7 +140,7 @@ sequenceDiagram
 flowchart LR
     B[Browser<br/>staff and patients] --> V[Vercel<br/>React app]
     V -- "/api, /admin, /static" --> R[Render<br/>Django API]
-    R --> DB[(PostgreSQL<br/>translations, audio,<br/>call log)]
+    R --> DB[(Supabase PostgreSQL<br/>translations, audio,<br/>call log)]
     R -- "cache miss only" --> N[NKENNEAi<br/>4 APIs]
 ```
 
@@ -221,7 +221,7 @@ Open http://localhost:5173 and log in as `nurse` / `itoni-demo-123` (local only)
 
 <br />
 
-Monorepo. Backend: Django 5.2 JSON API (no DRF), PostgreSQL (SQLite locally), `imageio-ffmpeg` (bundled ffmpeg), `qrcode`, `requests`, WhiteNoise, gunicorn. Frontend: React 18, TypeScript, Vite, Tailwind CSS v4, React Router, `lucide-react`, Fraunces and Instrument Sans (Fontsource), browser MediaRecorder. API docs page: Scalar, loaded from a pinned CDN version with an integrity hash.
+Monorepo. Backend: Django 5.2 JSON API (no DRF), PostgreSQL on Supabase (SQLite locally), `imageio-ffmpeg` (bundled ffmpeg), `qrcode`, `requests`, WhiteNoise, gunicorn. Frontend: React 18, TypeScript, Vite, Tailwind CSS v4, React Router, `lucide-react`, Fraunces and Instrument Sans (Fontsource), browser MediaRecorder. API docs page: Scalar, loaded from a pinned CDN version with an integrity hash.
 
 Hosting: frontend on Vercel, API and database on Render. Vercel proxies `/api`, `/admin` and `/static` to Render, so the app stays same-origin and session cookies work on iPhone Safari. A scheduled GitHub Action keeps the free Render instance awake.
 
